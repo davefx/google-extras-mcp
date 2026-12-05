@@ -11,7 +11,7 @@ import pytest
 from fastmcp import Client
 from fastmcp.exceptions import ToolError
 
-from google_extras_mcp import contacts as people
+from google_extras_mcp import google_api
 from google_extras_mcp.contacts import PEOPLE_BASE, TOKEN_URL, ContactsClient, register_contacts, serialize, setup
 from fastmcp import FastMCP
 
@@ -84,7 +84,7 @@ class FakePeopleApi:
 @pytest.fixture
 def api(monkeypatch):
     fake = FakePeopleApi()
-    monkeypatch.setattr(people.urllib.request, "urlopen", fake)
+    monkeypatch.setattr(google_api.urllib.request, "urlopen", fake)
     return fake
 
 
@@ -117,7 +117,7 @@ def test_api_errors_become_tool_errors(client, api):
 
 def test_connections_are_paginated(monkeypatch):
     fake = FakePeopleApi(connections_pages=[[ANA], [BOB]])
-    monkeypatch.setattr(people.urllib.request, "urlopen", fake)
+    monkeypatch.setattr(google_api.urllib.request, "urlopen", fake)
     everyone = ContactsClient("cid", "secret", "refresh")._all_connections()
     assert [p["resourceName"] for p in everyone] == ["people/c1", "people/c2"]
 

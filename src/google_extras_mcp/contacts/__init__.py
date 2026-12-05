@@ -3,7 +3,7 @@
 
 """Google Contacts module, through the official People API.
 
-Turned on by GOOGLE_CONTACTS_REFRESH_TOKEN (see get_token.py), with the same
+Turned on by GOOGLE_CONTACTS_REFRESH_TOKEN (see google-extras-oauth-token), with the same
 OAuth client the server uses for logging in.
 
 Keep has no official API, so it is reached with a gpsoauth master token. Contacts
@@ -18,13 +18,8 @@ Deleting contacts is intentionally not exposed.
 
 from __future__ import annotations
 
-import json
 import logging
-import threading
 import time
-import urllib.error
-import urllib.parse
-import urllib.request
 from typing import Any
 
 import anyio
@@ -32,10 +27,10 @@ from fastmcp import FastMCP
 from fastmcp.exceptions import ToolError
 
 from ..config import env
+from ..google_api import TOKEN_URL, GoogleApiClient  # noqa: F401  (TOKEN_URL re-exported)
 
 log = logging.getLogger("google_extras_mcp.contacts")
 
-TOKEN_URL = "https://oauth2.googleapis.com/token"
 PEOPLE_BASE = "https://people.googleapis.com/v1"
 
 # Fields read back for every contact.
@@ -45,65 +40,21 @@ READ_FIELDS = (
 )
 
 
-class ContactsClient:
+class ContactsClient(GoogleApiClient):
     """Owner-scoped People API client backed by a stored refresh token."""
 
+    base_url = PEOPLE_BASE
+    service = "Google Contacts"
     LIST_TTL = 60  # seconds the full connections list is cached for
 
     def __init__(self, client_id: str, client_secret: str, refresh_token: str):
-        self.client_id = client_id
-        self.client_secret = client_secret
-        self.refresh_token = refresh_token
-        self._lock = threading.Lock()
-        self._access = ""
-        self._access_exp = 0.0
+        super().__init__(client_id, client_secret, refresh_token)
         self._cache: list[dict[str, Any]] | None = None
         self._cache_at = 0.0
 
-    # -- auth --------------------------------------------------------------
-
-    def _access_token(self) -> str:
-        now = time.monotonic()
-        if self._access and now < self._access_exp - 60:
-            return self._access
-        data = urllib.parse.urlencode({
-            "client_id": self.client_id,
-            "client_secret": self.client_secret,
-            "refresh_token": self.refresh_token,
-            "grant_type": "refresh_token",
-        }).encode()
-        try:
-            resp = urllib.request.urlopen(TOKEN_URL, data=data, timeout=30)
-            tok = json.loads(resp.read())
-        except urllib.error.HTTPError as e:
-            body = e.read()[:300].decode("utf-8", "replace")
-            raise ToolError(
-                f"Could not renew access to Google Contacts ({e.code}): "
-                f"the refresh token may have been revoked. {body}"
-            ) from None
-        self._access = tok["access_token"]
-        self._access_exp = now + int(tok.get("expires_in", 3600))
-        return self._access
-
-    # -- HTTP --------------------------------------------------------------
-
     def _request(self, method: str, path: str, params: dict | None = None,
                  body: dict | None = None) -> dict[str, Any]:
-        url = PEOPLE_BASE + path
-        if params:
-            url += "?" + urllib.parse.urlencode(params)
-        data = json.dumps(body).encode() if body is not None else None
-        req = urllib.request.Request(url, data=data, method=method)
-        req.add_header("Authorization", "Bearer " + self._access_token())
-        if data is not None:
-            req.add_header("Content-Type", "application/json")
-        try:
-            resp = urllib.request.urlopen(req, timeout=30)
-            raw = resp.read()
-            return json.loads(raw) if raw else {}
-        except urllib.error.HTTPError as e:
-            detail = e.read()[:300].decode("utf-8", "replace")
-            raise ToolError(f"People API {method} {path}: {e.code} {detail}") from None
+        return self.request(method, path, params, body)
 
     # -- connections cache -------------------------------------------------
 
