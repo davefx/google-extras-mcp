@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 David Marín Carreño
+
 """Ordering and nesting of checklist items.
 
 Google Keep orders list items by their ``sort`` value, highest first. Keep

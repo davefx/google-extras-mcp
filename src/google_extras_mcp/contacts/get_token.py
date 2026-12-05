@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 David Marín Carreño
+
 """Obtain (or renew) the Google Contacts refresh token for the People API.
 
 The server reaches Keep with a gpsoauth master token, but Contacts needs an

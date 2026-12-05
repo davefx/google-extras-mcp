@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 David Marín Carreño
+
 """Remote MCP server for the parts of a Google account that official connectors don't
 cover, protected by Google OAuth + an email allowlist.
 

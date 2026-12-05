@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 David Marín Carreño
+
 """Google Contacts module, through the official People API.
 
 Turned on by GOOGLE_CONTACTS_REFRESH_TOKEN (see get_token.py), with the same
