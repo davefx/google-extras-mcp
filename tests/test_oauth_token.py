@@ -69,3 +69,9 @@ def test_exchange_stores_the_module_token_and_keeps_the_others(monkeypatch, env_
     assert "GOOGLE_SEARCH_CONSOLE_REFRESH_TOKEN=new-sc" in text
     assert "GOOGLE_CONTACTS_REFRESH_TOKEN=old-contacts" in text
     assert "new-sc" not in capsys.readouterr().out
+
+
+def test_analytics_scope(monkeypatch, env_file, capsys):
+    run(monkeypatch, "authurl", "analytics", "--env", str(env_file), "--redirect", "https://e.com/")
+    assert query_of(capsys.readouterr().out.strip())["scope"] == \
+        "https://www.googleapis.com/auth/analytics.readonly"

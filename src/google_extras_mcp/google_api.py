@@ -65,8 +65,9 @@ class GoogleApiClient:
 
     def request(self, method: str, path: str, params: dict | None = None,
                 body: dict | None = None) -> dict[str, Any]:
-        """Call base_url + path; path must already be percent-encoded."""
-        url = self.base_url + path
+        """Call base_url + path (or path itself, if it is a full https:// URL).
+        The path must already be percent-encoded."""
+        url = path if path.startswith("https://") else self.base_url + path
         if params:
             url += "?" + urllib.parse.urlencode(params)
         data = json.dumps(body).encode() if body is not None else None

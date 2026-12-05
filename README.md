@@ -1,8 +1,8 @@
 # google-extras-mcp
 
 A remote [MCP](https://modelcontextprotocol.io) server for the parts of your Google account that
-Claude's official connectors don't cover: **Google Keep**, **Google Contacts** and **Google
-Search Console**. You run it on
+Claude's official connectors don't cover: **Google Keep**, **Google Contacts**, **Google
+Search Console** and **Google Analytics**. You run it on
 your own machine and add it to **Claude.ai** as a custom connector, so it works on the web and in
 the mobile apps, for your account only.
 
@@ -21,6 +21,7 @@ Each module turns itself on when its credentials are set. Configure any of them.
 | Keep | Internal, unofficial (gkeepapi) | `GOOGLE_EMAIL` + `GOOGLE_MASTER_TOKEN` | `search_notes`, `get_note`, `list_labels`, `create_note`, `create_list`, `update_note`, `add_list_items`, `set_list_item`, `move_list_item`, `reorder_list_items`, `set_list_item_parent`, `share_note`, `trash_note` |
 | Contacts | Official People API | `GOOGLE_CONTACTS_REFRESH_TOKEN` | `search_contacts`, `list_contacts`, `get_contact`, `create_contact`, `update_contact` |
 | Search Console | Official Search Console API | `GOOGLE_SEARCH_CONSOLE_REFRESH_TOKEN` | `list_sites`, `search_analytics`, `inspect_url`, `list_sitemaps`, `submit_sitemap` |
+| Analytics (GA4) | Official Analytics Admin + Data APIs | `GOOGLE_ANALYTICS_REFRESH_TOKEN` | `list_analytics_properties`, `run_report`, `run_realtime_report`, `get_analytics_fields` |
 
 ### Keep
 
@@ -60,6 +61,18 @@ Search, list, read, create and update contacts. Contacts are never deleted throu
 Tools take a property as Search Console names it (`sc-domain:example.com`,
 `https://example.com/`), a bare host, or any URL inside it. Properties and sitemaps are never
 removed through the server.
+
+### Analytics (GA4)
+
+Read-only (`analytics.readonly`).
+
+* `list_analytics_properties`: the GA4 properties you can read.
+* `run_report`: any metrics and dimensions over any date range, with filters, ordering, paging
+  and totals.
+* `run_realtime_report`: what is happening in the last 30 minutes.
+* `get_analytics_fields`: the dimensions and metrics a property offers, including custom ones.
+
+Tools take a property's numeric id or (part of) its name.
 
 ## Security model
 
@@ -208,25 +221,26 @@ Claude reads the tool list when a conversation starts: after an update that adds
 new conversation to see them.
 
 To let another person in, add their Google account to `ALLOWED_EMAILS` and restart the
-service. Note that they'll be using **your** Keep, Contacts and Search Console.
+service. Note that they'll be using **your** Keep, Contacts, Search Console and Analytics.
 
-## 6. Contacts and Search Console (optional)
+## 6. Contacts, Search Console and Analytics (optional)
 
 These modules use Google's **official APIs**, not the master token (a master-token flow is
 rejected for them: Google bills it to its own project, which you can't configure). Each needs a
 normal OAuth2 refresh token for your account, from the same OAuth client that logs you in.
 
 1. **Enable the APIs** you want in the project (APIs & Services → Library): **People API** for
-   Contacts, **Google Search Console API** for Search Console.
-2. **Google Auth Platform → Data access**: add the scopes `.../auth/contacts` and/or
-   `.../auth/webmasters`. Both are *sensitive* scopes.
+   Contacts, **Google Search Console API** for Search Console, **Google Analytics Admin API** and
+   **Google Analytics Data API** for Analytics.
+2. **Google Auth Platform → Data access**: add the scopes you need: `.../auth/contacts`,
+   `.../auth/webmasters`, `.../auth/analytics.readonly`. They are *sensitive* scopes.
 3. **Branding**: fill in the app home page and a privacy policy URL (required before you can
    publish). Then **Audience → Publishing status → Publish app** (*In production*). This
    matters: in *Testing*, refresh tokens for sensitive scopes expire after 7 days. Unverified is
    fine for a single owner; you click past a one-time "unverified app" warning.
 4. Temporarily add a redirect URI you can read the code back from (a page of your own that keeps
    the `?code=...` query visible) to the OAuth client, then run on the server as root, once per
-   module (`contacts` or `search-console`):
+   module (`contacts`, `search-console` or `analytics`):
 
    ```bash
    T=/opt/google-extras-mcp/venv/bin/google-extras-oauth-token
@@ -245,9 +259,9 @@ normal OAuth2 refresh token for your account, from the same OAuth client that lo
 * Log out every client: change `JWT_SIGNING_KEY` and restart.
 * Leaked master token: change your Google password, which revokes master tokens, or remove the
   device in <https://myaccount.google.com/device-activity>. Then generate a new token.
-* Revoke Contacts or Search Console: remove the app at
-  <https://myaccount.google.com/permissions>, then clear `GOOGLE_CONTACTS_REFRESH_TOKEN` /
-  `GOOGLE_SEARCH_CONSOLE_REFRESH_TOKEN` and restart.
+* Revoke Contacts, Search Console or Analytics: remove the app at
+  <https://myaccount.google.com/permissions>, then clear the module's `GOOGLE_*_REFRESH_TOKEN`
+  and restart.
 
 ## Development
 
