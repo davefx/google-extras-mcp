@@ -248,4 +248,11 @@ identifies the family group. `keep/sharing.py` patches both until
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+Copyright (C) 2026 David Marín Carreño
+
+This program is free software: you can redistribute it and/or modify it under the terms of the
+GNU Affero General Public License as published by the Free Software Foundation, either version 3
+of the License, or (at your option) any later version. See [LICENSE](LICENSE).
+
+In short: if you modify it and let others use it, including as a hosted service, you must
+publish your source code under the same license and keep this copyright notice.

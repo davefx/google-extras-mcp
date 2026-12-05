@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 David Marín Carreño
+
 """Interactive helper to obtain a Google master token for gkeepapi.
 
 1. Open https://accounts.google.com/EmbeddedSetup in a browser and sign in.
