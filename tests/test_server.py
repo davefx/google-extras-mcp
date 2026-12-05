@@ -87,7 +87,7 @@ def test_no_enabled_module_is_an_error():
 
 def test_real_modules_are_disabled_without_credentials(monkeypatch):
     for name in ("GOOGLE_EMAIL", "GOOGLE_MASTER_TOKEN", "GOOGLE_CONTACTS_REFRESH_TOKEN",
-                 "GOOGLE_SEARCH_CONSOLE_REFRESH_TOKEN"):
+                 "GOOGLE_SEARCH_CONSOLE_REFRESH_TOKEN", "GOOGLE_ANALYTICS_REFRESH_TOKEN"):
         monkeypatch.delenv(name, raising=False)
     from google_extras_mcp.server import MODULES
 

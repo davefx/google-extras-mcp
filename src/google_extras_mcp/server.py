@@ -8,7 +8,7 @@ Designed to be reached by Claude.ai (web and mobile) as a custom connector.
 Every MCP request is re-validated against Google and the caller's verified
 email must be in ALLOWED_EMAILS, otherwise the request is rejected.
 
-Each module (Keep, Contacts, Search Console) turns itself on when its credentials are set.
+Each module (Keep, Contacts, Search Console, Analytics) turns itself on when its credentials are set.
 """
 
 from __future__ import annotations
@@ -22,7 +22,7 @@ from fastmcp.server.auth.auth import AccessToken
 from fastmcp.server.auth.oauth_proxy import OAuthProxy
 from fastmcp.server.auth.providers.google import GoogleTokenVerifier
 
-from . import contacts, keep, search_console
+from . import analytics, contacts, keep, search_console
 from .config import env, env_list
 
 log = logging.getLogger("google_extras_mcp")
@@ -98,7 +98,7 @@ def build_auth() -> OAuthProxy:
 # returns None (registering nothing) when it isn't configured.
 Module = Callable[[FastMCP], "str | None"]
 
-MODULES: list[Module] = [keep.setup, contacts.setup, search_console.setup]
+MODULES: list[Module] = [keep.setup, contacts.setup, search_console.setup, analytics.setup]
 
 
 def build_server(auth: OAuthProxy | None, modules: list[Module]) -> FastMCP:
@@ -112,7 +112,8 @@ def build_server(auth: OAuthProxy | None, modules: list[Module]) -> FastMCP:
         raise SystemExit(
             "No module is configured: set GOOGLE_EMAIL + GOOGLE_MASTER_TOKEN (Keep) "
             "and/or GOOGLE_CONTACTS_REFRESH_TOKEN (Contacts) "
-            "and/or GOOGLE_SEARCH_CONSOLE_REFRESH_TOKEN (Search Console)"
+            "and/or GOOGLE_SEARCH_CONSOLE_REFRESH_TOKEN (Search Console) "
+            "and/or GOOGLE_ANALYTICS_REFRESH_TOKEN (Analytics)"
         )
     mcp.instructions = " ".join(parts)
     return mcp

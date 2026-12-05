@@ -3,7 +3,7 @@
 
 """Obtain (or renew) the refresh token of a module that uses an official Google API.
 
-Keep is reached with a gpsoauth master token, but Contacts and Search Console use
+Keep is reached with a gpsoauth master token, but Contacts, Search Console and Analytics use
 official OAuth2: each needs a refresh token for the owner's account. This helper
 runs the one-time code flow with the same OAuth client as the login proxy, and
 stores the token in the env file (it is never printed).
@@ -18,7 +18,7 @@ Usage (run on the server, as root, so it can read/write the env file):
        Exchanges the code and stores the module's refresh token in the env file.
        Restart the service afterwards.
 
-Modules: contacts, search-console.
+Modules: contacts, search-console, analytics.
 
 The redirect URI (--redirect, or OAUTH_REDIRECT_URI) must be a page that keeps
 the ?code=... query visible, registered as an authorized redirect URI on the
@@ -45,6 +45,8 @@ MODULES = {
     "contacts": ("https://www.googleapis.com/auth/contacts", "GOOGLE_CONTACTS_REFRESH_TOKEN"),
     "search-console": ("https://www.googleapis.com/auth/webmasters",
                        "GOOGLE_SEARCH_CONSOLE_REFRESH_TOKEN"),
+    "analytics": ("https://www.googleapis.com/auth/analytics.readonly",
+                  "GOOGLE_ANALYTICS_REFRESH_TOKEN"),
 }
 
 
