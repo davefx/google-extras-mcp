@@ -1,0 +1,37 @@
+[Unit]
+Description=google-extras-mcp: Google Keep and Contacts MCP server (remote, OAuth-protected)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=google-extras-mcp
+Group=google-extras-mcp
+EnvironmentFile=/etc/google-extras-mcp/google-extras-mcp.env
+Environment=DATA_DIR=/var/lib/google-extras-mcp
+Environment=FASTMCP_HOME=/var/lib/google-extras-mcp/fastmcp
+ExecStart=/opt/google-extras-mcp/venv/bin/google-extras-mcp
+Restart=on-failure
+RestartSec=5
+
+# Hardening
+StateDirectory=google-extras-mcp
+StateDirectoryMode=0700
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+RestrictNamespaces=yes
+LockPersonality=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+CapabilityBoundingSet=
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=multi-user.target
