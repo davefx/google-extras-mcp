@@ -81,8 +81,9 @@ def resolve_site(site_urls: list[str], given: str) -> str:
 
     `given` can be a property exactly as Search Console names it
     ("sc-domain:example.com", "https://example.com/"), a bare host ("example.com"),
-    or any URL inside a property. The most specific URL-prefix property wins; a
-    domain property covers its subdomains."""
+    or any URL inside a property. A bare host picks its domain property if there
+    is one; otherwise the most specific URL-prefix property wins, and a domain
+    property covers its subdomains."""
     given = given.strip()
     if given in site_urls:
         return given
@@ -90,6 +91,9 @@ def resolve_site(site_urls: list[str], given: str) -> str:
         given = given[len(DOMAIN_PREFIX):]
     url = _as_url(given)
     host = urllib.parse.urlsplit(url).hostname or ""
+    # A bare host ("example.com") means the whole site: its domain property, if any.
+    if "/" not in given and DOMAIN_PREFIX + host in site_urls:
+        return DOMAIN_PREFIX + host
     candidates = [url]
     if "://" not in given:
         candidates.append("http" + url[len("https"):])

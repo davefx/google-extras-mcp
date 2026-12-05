@@ -150,6 +150,16 @@ def test_resolve_site(given, expected):
     assert resolve_site(URLS, given) == expected
 
 
+@pytest.mark.parametrize("given, expected", [
+    ("davefx.com", "sc-domain:davefx.com"),
+    ("https://davefx.com/es/post", "https://davefx.com/"),
+    ("http://www.davefx.com/x", "http://www.davefx.com/"),
+])
+def test_a_bare_host_prefers_its_domain_property(given, expected):
+    urls = ["https://davefx.com/", "sc-domain:davefx.com", "http://www.davefx.com/"]
+    assert resolve_site(urls, given) == expected
+
+
 def test_resolve_site_unknown():
     with pytest.raises(ToolError, match="not one of your Search Console properties"):
         resolve_site(URLS, "other.net")
