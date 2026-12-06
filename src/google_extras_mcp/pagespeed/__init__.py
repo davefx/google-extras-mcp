@@ -44,6 +44,15 @@ LAB_METRICS = {
     "cumulative-layout-shift": "cumulative_layout_shift",
     "speed-index": "speed_index",
 }
+# CrUX metrics worth reporting, in this order, with the name they are shown under.
+CRUX_METRICS = {
+    "largest_contentful_paint": "largest_contentful_paint",
+    "interaction_to_next_paint": "interaction_to_next_paint",
+    "cumulative_layout_shift": "cumulative_layout_shift",
+    "first_contentful_paint": "first_contentful_paint",
+    "experimental_time_to_first_byte": "time_to_first_byte",
+    "round_trip_time": "round_trip_time",
+}
 HISTORY_METRICS = ["largest_contentful_paint", "interaction_to_next_paint", "cumulative_layout_shift"]
 MAX_FINDINGS = 10
 
@@ -141,10 +150,17 @@ def serialize_pagespeed(res: dict) -> dict[str, Any]:
             lab[name] = {"value": value, "display": a.get("displayValue"), "score": _score(a.get("score"))}
     data["lab"] = lab
 
+    # Metrics and hidden audits (such as Time to Interactive) are not findings.
+    skip = set(LAB_METRICS) | {"interactive"}
+    for category in lh.get("categories", {}).values():
+        for ref in category.get("auditRefs") or []:
+            if ref.get("group") in ("metrics", "hidden"):
+                skip.add(ref.get("id"))
+
     opportunities, diagnostics = [], []
     for audit_id, a in audits.items():
         score = a.get("score")
-        if audit_id in LAB_METRICS or score is None or score >= 0.9:
+        if audit_id in skip or score is None or score >= 0.9:
             continue
         if a.get("scoreDisplayMode") in ("notApplicable", "informative", "manual", "error"):
             continue
@@ -152,8 +168,11 @@ def serialize_pagespeed(res: dict) -> dict[str, Any]:
         item = {"id": audit_id, "title": a.get("title"), "score": _score(score)}
         if a.get("displayValue"):
             item["display"] = a["displayValue"]
-        if details.get("type") == "opportunity":
-            item["savings_ms"] = round(details.get("overallSavingsMs") or 0)
+        # Lighthouse 13 gives estimated savings per metric; older versions overallSavingsMs.
+        savings = max([details.get("overallSavingsMs") or 0,
+                       *(v or 0 for v in (a.get("metricSavings") or {}).values())])
+        if savings > 0:
+            item["savings_ms"] = round(savings)
             opportunities.append(item)
         else:
             diagnostics.append(item)
@@ -167,17 +186,19 @@ def serialize_pagespeed(res: dict) -> dict[str, Any]:
     if res.get("loadingExperience", {}).get("origin_fallback"):
         field["page"] = None
     data["field"] = {k: v for k, v in field.items() if v}
+    if not data["field"]:
+        data["field_note"] = ("No real-user data for this form factor in PageSpeed; "
+                              "crux_record may still have it for all devices or the origin.")
     return data
 
 
 def serialize_crux(record: dict) -> dict[str, Any]:
     metrics = {}
-    form_factors = None
-    for name, m in record.get("metrics", {}).items():
-        if name == "form_factors":
-            form_factors = m.get("fractions")
-            continue
-        if "percentiles" not in m:
+    raw = record.get("metrics", {})
+    form_factors = (raw.get("form_factors") or {}).get("fractions")
+    for crux_name, name in CRUX_METRICS.items():
+        m = raw.get(crux_name)
+        if not m or "percentiles" not in m:
             continue
         item = {"p75": _number(m["percentiles"].get("p75"))}
         hist = m.get("histogram", [])
