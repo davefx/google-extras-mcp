@@ -326,3 +326,10 @@ def test_token_helper_asks_for_both_play_scopes():
     assert key == "GOOGLE_PLAY_REFRESH_TOKEN"
     assert scope.split() == ["https://www.googleapis.com/auth/androidpublisher",
                              "https://www.googleapis.com/auth/playdeveloperreporting"]
+
+
+async def test_vitals_without_rows_say_there_is_no_data(server, api):
+    api.metric_rows = []
+    data = await call(server, "get_vitals", app="com.davefx.photowidget")
+    assert data["summary"] is None
+    assert "too few users" in data["note"]
