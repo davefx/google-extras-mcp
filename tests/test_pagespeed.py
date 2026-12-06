@@ -52,7 +52,14 @@ PSI = {
         "lighthouseVersion": "12.0.0",
         "fetchTime": "2026-12-06T10:00:00.000Z",
         "finalUrl": "https://davefx.com/es/",
-        "categories": {"performance": {"score": 0.87}, "seo": {"score": 1}},
+        "categories": {
+            "performance": {"score": 0.87, "auditRefs": [
+                {"id": "largest-contentful-paint", "group": "metrics"},
+                {"id": "interactive", "group": "hidden"},
+                {"id": "render-blocking-insight", "group": "insights"},
+            ]},
+            "seo": {"score": 1},
+        },
         "audits": {
             "first-contentful-paint": audit(0.9, 1234.5, "1.2 s"),
             "largest-contentful-paint": audit(0.7, 2890.1, "2.9 s"),
@@ -70,8 +77,15 @@ PSI = {
             "image-alt": audit(0, title="Images lack alt", scoreDisplayMode="binary"),
             "uses-http2": audit(1, title="Use HTTP/2", details={"type": "opportunity", "overallSavingsMs": 0}),
             "font-display": audit(None, title="Font display", scoreDisplayMode="notApplicable"),
+            # Lighthouse 13: insights carry their savings in metricSavings.
+            "render-blocking-insight": audit(0, title="Render-blocking requests",
+                                             display="Est savings of 600 ms", scoreDisplayMode="metricSavings",
+                                             metricSavings={"LCP": 600, "FCP": 600}, details={"type": "table"}),
+            "legacy-javascript-insight": audit(0.5, title="Legacy JavaScript", display="Est savings of 10 KiB",
+                                               scoreDisplayMode="metricSavings",
+                                               metricSavings={"LCP": 0, "FCP": 0}, details={"type": "table"}),
+            "interactive": audit(0.74, 5200, "5.2 s", title="Time to Interactive"),
         },
-        "auditRefs": None,
     },
 }
 
@@ -92,6 +106,9 @@ CRUX_RECORD = {
                 "percentiles": {"p75": "0.03"},
             },
             "form_factors": {"fractions": {"phone": 0.6, "desktop": 0.4}},
+            "experimental_largest_contentful_paint_with_softnavs": {"percentiles": {"p75": 2431}},
+            "experimental_ad_kilobytes": {"percentiles": {"p75": 1327}},
+            "experimental_time_to_first_byte": {"percentiles": {"p75": 1449}},
         },
         "collectionPeriod": {"firstDate": {"year": 2026, "month": 11, "day": 7},
                              "lastDate": {"year": 2026, "month": 12, "day": 4}},
@@ -204,11 +221,20 @@ async def test_pagespeed_summary(server):
     assert lab["cumulative_layout_shift"]["value"] == 0.0123
     # Opportunities: failing ones, biggest savings first; passed ones are left out.
     titles = [o["title"] for o in data["opportunities"]]
-    assert titles == ["Reduce unused JavaScript", "Eliminate render-blocking resources"]
-    assert data["opportunities"][0]["savings_ms"] == 900
-    # Other failing audits, without the metrics themselves and the not-applicable ones.
+    assert titles == ["Reduce unused JavaScript", "Render-blocking requests", "Eliminate render-blocking resources"]
+    assert [o["savings_ms"] for o in data["opportunities"]] == [900, 600, 450]
+    # Other failing audits (no time savings), without metrics, hidden or not-applicable ones.
     diag = [d["title"] for d in data["diagnostics"]]
-    assert diag == ["Images lack alt", "Serve static assets with an efficient cache policy"]
+    assert diag == ["Images lack alt", "Serve static assets with an efficient cache policy", "Legacy JavaScript"]
+
+
+async def test_pagespeed_without_field_data_says_so(server, monkeypatch):
+    from google_extras_mcp import pagespeed as mod
+
+    res = {**PSI, "loadingExperience": {"initial_url": "https://davefx.com/es/"}, "originLoadingExperience": {}}
+    data = mod.serialize_pagespeed(res)
+    assert data["field"] == {}
+    assert "crux_record" in data["field_note"]
 
 
 async def test_pagespeed_field_data(server):
@@ -232,6 +258,8 @@ async def test_crux_record_for_url(server, api):
     lcp = data["metrics"]["largest_contentful_paint"]
     assert lcp == {"p75": 2210, "good": 0.8123, "needs_improvement": 0.1, "poor": 0.0877}
     assert data["metrics"]["cumulative_layout_shift"]["p75"] == 0.03
+    # Core metrics only, TTFB under a plain name; experimental noise left out.
+    assert list(data["metrics"]) == ["largest_contentful_paint", "cumulative_layout_shift", "time_to_first_byte"]
     assert data["form_factors"] == {"phone": 0.6, "desktop": 0.4}
     assert data["period"] == {"first": "2026-11-07", "last": "2026-12-04"}
     assert data["level"] == "url"
