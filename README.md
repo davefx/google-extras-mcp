@@ -2,7 +2,7 @@
 
 A remote [MCP](https://modelcontextprotocol.io) server for the parts of your Google account that
 Claude's official connectors don't cover: **Google Keep**, **Google Contacts**, **Google
-Search Console**, **Google Analytics** and **PageSpeed Insights / Chrome UX Report**. You run it on
+Search Console**, **Google Analytics**, **PageSpeed Insights / Chrome UX Report** and **Google Play**. You run it on
 your own machine and add it to **Claude.ai** as a custom connector, so it works on the web and in
 the mobile apps, for your account only.
 
@@ -16,7 +16,7 @@ the mobile apps, for your account only.
 
 Each module turns itself on when its credentials are set. Configure any of them. To switch a
 configured module off without removing its credentials, list it in `DISABLED_MODULES`
-(comma-separated: `keep`, `contacts`, `search-console`, `analytics`, `pagespeed`) and restart.
+(comma-separated: `keep`, `contacts`, `search-console`, `analytics`, `pagespeed`, `play`) and restart.
 Claude.ai can also turn single tools off in the connector's settings.
 
 | Module | Google API | Credentials | Tools |
@@ -26,6 +26,7 @@ Claude.ai can also turn single tools off in the connector's settings.
 | Search Console | Official Search Console API | `GOOGLE_SEARCH_CONSOLE_REFRESH_TOKEN` | `list_sites`, `search_analytics`, `inspect_url`, `list_sitemaps`, `submit_sitemap` |
 | Analytics (GA4) | Official Analytics Admin + Data APIs | `GOOGLE_ANALYTICS_REFRESH_TOKEN` | `list_analytics_properties`, `run_report`, `run_realtime_report`, `get_analytics_fields` |
 | PageSpeed | Official PageSpeed Insights + Chrome UX Report APIs | `GOOGLE_PAGESPEED_API_KEY` | `pagespeed`, `crux_record`, `crux_history` |
+| Google Play | Official Play Android Developer + Play Developer Reporting APIs | `GOOGLE_PLAY_REFRESH_TOKEN` | `list_play_apps`, `list_reviews`, `reply_to_review`, `get_vitals`, `list_error_issues`, `list_releases` |
 
 ### Keep
 
@@ -90,6 +91,21 @@ Public data only, for any URL, with an API key (no OAuth).
 
 A bare host (`example.com`) means the whole origin; a page with too little traffic falls back
 to its origin.
+
+### Google Play
+
+* `list_play_apps`: your apps and their package names.
+* `list_reviews`: reviews with text from the last 7 days (an API limit), optionally only the
+  unanswered ones or translated.
+* `reply_to_review`: publishes your public reply (up to 350 characters). It is the only change the
+  module can make.
+* `get_vitals`: daily crash or ANR rate, user-perceived rate and users, optionally broken down by
+  version, Android version, device, country...
+* `list_error_issues`: crash, ANR and non-fatal clusters, most reported first.
+* `list_releases`: tracks and releases, read through a temporary edit that is always discarded.
+
+Tools take a package name or (part of) the app's name. The Google account needs access to the
+apps in the Play Console.
 
 ## Security model
 
@@ -238,9 +254,9 @@ Claude reads the tool list when a conversation starts: after an update that adds
 new conversation to see them.
 
 To let another person in, add their Google account to `ALLOWED_EMAILS` and restart the
-service. Note that they'll be using **your** Keep, Contacts, Search Console and Analytics.
+service. Note that they'll be using **your** Keep, Contacts, Search Console, Analytics and Play.
 
-## 6. Contacts, Search Console, Analytics and PageSpeed (optional)
+## 6. Contacts, Search Console, Analytics, Play and PageSpeed (optional)
 
 These modules use Google's **official APIs**, not the master token (a master-token flow is
 rejected for them: Google bills it to its own project, which you can't configure). Each needs a
@@ -248,16 +264,18 @@ normal OAuth2 refresh token for your account, from the same OAuth client that lo
 
 1. **Enable the APIs** you want in the project (APIs & Services → Library): **People API** for
    Contacts, **Google Search Console API** for Search Console, **Google Analytics Admin API** and
-   **Google Analytics Data API** for Analytics.
+   **Google Analytics Data API** for Analytics, **Google Play Android Developer API** and **Google
+   Play Developer Reporting API** for Play.
 2. **Google Auth Platform → Data access**: add the scopes you need: `.../auth/contacts`,
-   `.../auth/webmasters`, `.../auth/analytics.readonly`. They are *sensitive* scopes.
+   `.../auth/webmasters`, `.../auth/analytics.readonly`, `.../auth/androidpublisher` and
+   `.../auth/playdeveloperreporting`. They are *sensitive* scopes.
 3. **Branding**: fill in the app home page and a privacy policy URL (required before you can
    publish). Then **Audience → Publishing status → Publish app** (*In production*). This
    matters: in *Testing*, refresh tokens for sensitive scopes expire after 7 days. Unverified is
    fine for a single owner; you click past a one-time "unverified app" warning.
 4. Temporarily add a redirect URI you can read the code back from (a page of your own that keeps
    the `?code=...` query visible) to the OAuth client, then run on the server as root, once per
-   module (`contacts`, `search-console` or `analytics`):
+   module (`contacts`, `search-console`, `analytics` or `play`):
 
    ```bash
    T=/opt/google-extras-mcp/venv/bin/google-extras-oauth-token
@@ -280,7 +298,7 @@ API key), restrict it to those two APIs, and set it as `GOOGLE_PAGESPEED_API_KEY
 * Log out every client: change `JWT_SIGNING_KEY` and restart.
 * Leaked master token: change your Google password, which revokes master tokens, or remove the
   device in <https://myaccount.google.com/device-activity>. Then generate a new token.
-* Revoke Contacts, Search Console or Analytics: remove the app at
+* Revoke Contacts, Search Console, Analytics or Play: remove the app at
   <https://myaccount.google.com/permissions>, then clear the module's `GOOGLE_*_REFRESH_TOKEN`
   and restart.
 
