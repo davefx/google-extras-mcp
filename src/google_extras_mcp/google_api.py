@@ -30,6 +30,8 @@ class GoogleApiClient:
     base_url = ""
     #: Name used in error messages, e.g. "Google Contacts".
     service = "Google"
+    #: Seconds to wait for an answer.
+    timeout = 60
 
     def __init__(self, client_id: str, client_secret: str, refresh_token: str):
         self.client_id = client_id
@@ -63,22 +65,37 @@ class GoogleApiClient:
             self._access_exp = now + int(tok.get("expires_in", 3600))
             return self._access
 
+    def _auth_headers(self) -> dict[str, str]:
+        return {"Authorization": "Bearer " + self._access_token()}
+
     def request(self, method: str, path: str, params: dict | None = None,
                 body: dict | None = None) -> dict[str, Any]:
         """Call base_url + path (or path itself, if it is a full https:// URL).
         The path must already be percent-encoded."""
         url = path if path.startswith("https://") else self.base_url + path
         if params:
-            url += "?" + urllib.parse.urlencode(params)
+            url += "?" + urllib.parse.urlencode(params, doseq=True)
         data = json.dumps(body).encode() if body is not None else None
         req = urllib.request.Request(url, data=data, method=method)
-        req.add_header("Authorization", "Bearer " + self._access_token())
+        for name, value in self._auth_headers().items():
+            req.add_header(name, value)
         if data is not None:
             req.add_header("Content-Type", "application/json")
         try:
-            resp = urllib.request.urlopen(req, timeout=60)
+            resp = urllib.request.urlopen(req, timeout=self.timeout)
             raw = resp.read()
             return json.loads(raw) if raw else {}
         except urllib.error.HTTPError as e:
             detail = e.read()[:300].decode("utf-8", "replace")
             raise ToolError(f"{self.service} {method} {path}: {e.code} {detail}") from None
+
+
+class ApiKeyClient(GoogleApiClient):
+    """Client for a Google API that only needs an API key (public data, such as
+    PageSpeed Insights). The key goes in a header, never in the URL."""
+
+    def __init__(self, api_key: str):
+        self.api_key = api_key
+
+    def _auth_headers(self) -> dict[str, str]:
+        return {"X-goog-api-key": self.api_key}

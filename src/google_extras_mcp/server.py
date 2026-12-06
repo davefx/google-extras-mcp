@@ -8,7 +8,8 @@ Designed to be reached by Claude.ai (web and mobile) as a custom connector.
 Every MCP request is re-validated against Google and the caller's verified
 email must be in ALLOWED_EMAILS, otherwise the request is rejected.
 
-Each module (Keep, Contacts, Search Console, Analytics) turns itself on when its credentials are set.
+Each module (Keep, Contacts, Search Console, Analytics, PageSpeed) turns itself on when its
+credentials are set, unless DISABLED_MODULES names it.
 """
 
 from __future__ import annotations
@@ -22,7 +23,7 @@ from fastmcp.server.auth.auth import AccessToken
 from fastmcp.server.auth.oauth_proxy import OAuthProxy
 from fastmcp.server.auth.providers.google import GoogleTokenVerifier
 
-from . import analytics, contacts, keep, search_console
+from . import analytics, contacts, keep, pagespeed, search_console
 from .config import env, env_list
 
 log = logging.getLogger("google_extras_mcp")
@@ -98,13 +99,27 @@ def build_auth() -> OAuthProxy:
 # returns None (registering nothing) when it isn't configured.
 Module = Callable[[FastMCP], "str | None"]
 
-MODULES: list[Module] = [keep.setup, contacts.setup, search_console.setup, analytics.setup]
+MODULES: dict[str, Module] = {
+    "keep": keep.setup,
+    "contacts": contacts.setup,
+    "search-console": search_console.setup,
+    "analytics": analytics.setup,
+    "pagespeed": pagespeed.setup,
+}
 
 
-def build_server(auth: OAuthProxy | None, modules: list[Module]) -> FastMCP:
+def build_server(auth: OAuthProxy | None, modules: dict[str, Module]) -> FastMCP:
+    disabled = {name.lower() for name in env_list("DISABLED_MODULES")}
+    unknown = disabled - set(modules)
+    if unknown:
+        raise SystemExit(f"DISABLED_MODULES names unknown modules {sorted(unknown)}: "
+                         f"use {', '.join(modules)}")
     mcp = FastMCP("Google Extras", auth=auth)
     parts = []
-    for module in modules:
+    for name, module in modules.items():
+        if name in disabled:
+            log.info("Module %s disabled by DISABLED_MODULES", name)
+            continue
         text = module(mcp)
         if text:
             parts.append(text)
@@ -113,7 +128,8 @@ def build_server(auth: OAuthProxy | None, modules: list[Module]) -> FastMCP:
             "No module is configured: set GOOGLE_EMAIL + GOOGLE_MASTER_TOKEN (Keep) "
             "and/or GOOGLE_CONTACTS_REFRESH_TOKEN (Contacts) "
             "and/or GOOGLE_SEARCH_CONSOLE_REFRESH_TOKEN (Search Console) "
-            "and/or GOOGLE_ANALYTICS_REFRESH_TOKEN (Analytics)"
+            "and/or GOOGLE_ANALYTICS_REFRESH_TOKEN (Analytics) "
+            "and/or GOOGLE_PAGESPEED_API_KEY (PageSpeed), and check DISABLED_MODULES"
         )
     mcp.instructions = " ".join(parts)
     return mcp
