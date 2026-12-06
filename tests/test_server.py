@@ -99,7 +99,7 @@ def test_real_modules_are_disabled_without_credentials(monkeypatch):
 def test_module_names():
     from google_extras_mcp.server import MODULES
 
-    assert list(MODULES) == ["keep", "contacts", "search-console", "analytics", "pagespeed", "play"]
+    assert list(MODULES) == ["play", "keep", "contacts", "search-console", "analytics", "pagespeed"]
 
 
 async def test_disabled_modules_are_skipped_even_if_configured(monkeypatch):
