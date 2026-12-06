@@ -28,6 +28,7 @@ from fastmcp.exceptions import ToolError
 
 from ..config import caller, env
 from ..google_api import GoogleApiClient
+from .reports import register_reports
 
 log = logging.getLogger("google_extras_mcp.play")
 
@@ -173,11 +174,16 @@ def _with_date(base: dict, date: dt.date) -> dict:
 # --------------------------------------------------------------------------
 
 
-def register_play(mcp: FastMCP, client: PlayClient) -> None:
-    """Register the Google Play tools on the given FastMCP server."""
+def register_play(mcp: FastMCP, client: PlayClient, reports_bucket: str | None = None) -> None:
+    """Register the Google Play tools on the given FastMCP server; with the Cloud
+    Storage bucket of Play's exported reports, also installs, ratings and the full
+    review history."""
 
     async def run(fn):
         return await anyio.to_thread.run_sync(fn)
+
+    if reports_bucket:
+        register_reports(mcp, client, reports_bucket, run)
 
     @mcp.tool
     async def list_play_apps() -> list[dict[str, str]]:
@@ -402,6 +408,12 @@ INSTRUCTIONS = (
 )
 
 
+REPORTS_INSTRUCTIONS = (
+    " Also Google Play installs, ratings and the full review history, from Play's "
+    "exported reports."
+)
+
+
 def setup(mcp: FastMCP) -> str | None:
     """Module entry point: add the Google Play tools if they are configured."""
     refresh = env("GOOGLE_PLAY_REFRESH_TOKEN").strip()
@@ -410,5 +422,6 @@ def setup(mcp: FastMCP) -> str | None:
     if not (refresh and client_id and client_secret):
         log.info("Google Play not configured: play tools disabled")
         return None
-    register_play(mcp, PlayClient(client_id, client_secret, refresh))
-    return INSTRUCTIONS
+    bucket = env("GOOGLE_PLAY_REPORTS_BUCKET").strip().removeprefix("gs://").split("/")[0]
+    register_play(mcp, PlayClient(client_id, client_secret, refresh), reports_bucket=bucket or None)
+    return INSTRUCTIONS + (REPORTS_INSTRUCTIONS if bucket else "")

@@ -48,7 +48,8 @@ MODULES = {
     "analytics": ("https://www.googleapis.com/auth/analytics.readonly",
                   "GOOGLE_ANALYTICS_REFRESH_TOKEN"),
     "play": ("https://www.googleapis.com/auth/androidpublisher "
-             "https://www.googleapis.com/auth/playdeveloperreporting",
+             "https://www.googleapis.com/auth/playdeveloperreporting "
+             "https://www.googleapis.com/auth/devstorage.read_only",
              "GOOGLE_PLAY_REFRESH_TOKEN"),
 }
 

@@ -26,7 +26,7 @@ Claude.ai can also turn single tools off in the connector's settings.
 | Search Console | Official Search Console API | `GOOGLE_SEARCH_CONSOLE_REFRESH_TOKEN` | `list_sites`, `search_analytics`, `inspect_url`, `list_sitemaps`, `submit_sitemap` |
 | Analytics (GA4) | Official Analytics Admin + Data APIs | `GOOGLE_ANALYTICS_REFRESH_TOKEN` | `list_analytics_properties`, `run_report`, `run_realtime_report`, `get_analytics_fields` |
 | PageSpeed | Official PageSpeed Insights + Chrome UX Report APIs | `GOOGLE_PAGESPEED_API_KEY` | `pagespeed`, `crux_record`, `crux_history` |
-| Google Play | Official Play Android Developer + Play Developer Reporting APIs | `GOOGLE_PLAY_REFRESH_TOKEN` | `list_play_apps`, `list_reviews`, `reply_to_review`, `get_vitals`, `list_error_issues`, `list_releases` |
+| Google Play | Official Play Android Developer + Play Developer Reporting APIs | `GOOGLE_PLAY_REFRESH_TOKEN` (+ `GOOGLE_PLAY_REPORTS_BUCKET`) | `list_play_apps`, `list_reviews`, `reply_to_review`, `get_vitals`, `list_error_issues`, `list_releases` (+ `get_installs`, `get_ratings`, `get_review_history`) |
 
 ### Keep
 
@@ -106,6 +106,18 @@ to its origin.
 
 Tools take a package name or (part of) the app's name. The Google account needs access to the
 apps in the Play Console.
+
+The Play APIs give no installs or ratings. Those, and the full review history, come from the
+monthly reports Play exports to a Cloud Storage bucket of your developer account (updated daily,
+1-2 days behind). Set `GOOGLE_PLAY_REPORTS_BUCKET` to it (Play Console → Download reports →
+Copy Cloud Storage URI; `gs://pubsite_prod_...` as copied is fine) to add:
+
+* `get_installs`: daily installs, uninstalls, upgrades and active devices, or one line per
+  country, app version, Android version, device, language or carrier.
+* `get_ratings`: each day's average rating and the running total average.
+* `get_review_history`: every review in a date range, filterable by stars or unanswered.
+
+Columns come from each report's header, so they follow whatever Google exports.
 
 ## Security model
 
@@ -267,8 +279,8 @@ normal OAuth2 refresh token for your account, from the same OAuth client that lo
    **Google Analytics Data API** for Analytics, **Google Play Android Developer API** and **Google
    Play Developer Reporting API** for Play.
 2. **Google Auth Platform → Data access**: add the scopes you need: `.../auth/contacts`,
-   `.../auth/webmasters`, `.../auth/analytics.readonly`, `.../auth/androidpublisher` and
-   `.../auth/playdeveloperreporting`. They are *sensitive* scopes.
+   `.../auth/webmasters`, `.../auth/analytics.readonly`, `.../auth/androidpublisher`,
+   `.../auth/playdeveloperreporting` and `.../auth/devstorage.read_only` (for Play's reports). They are *sensitive* scopes.
 3. **Branding**: fill in the app home page and a privacy policy URL (required before you can
    publish). Then **Audience → Publishing status → Publish app** (*In production*). This
    matters: in *Testing*, refresh tokens for sensitive scopes expire after 7 days. Unverified is
