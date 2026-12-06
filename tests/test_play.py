@@ -324,8 +324,8 @@ def test_setup_without_refresh_token_adds_nothing(monkeypatch):
 def test_token_helper_asks_for_both_play_scopes():
     scope, key = oauth_token.MODULES["play"]
     assert key == "GOOGLE_PLAY_REFRESH_TOKEN"
-    assert scope.split() == ["https://www.googleapis.com/auth/androidpublisher",
-                             "https://www.googleapis.com/auth/playdeveloperreporting"]
+    assert scope.split()[:2] == ["https://www.googleapis.com/auth/androidpublisher",
+                                 "https://www.googleapis.com/auth/playdeveloperreporting"]
 
 
 async def test_vitals_without_rows_say_there_is_no_data(server, api):

@@ -90,6 +90,22 @@ class GoogleApiClient:
             raise ToolError(f"{self.service} {method} {path}: {e.code} {detail}") from None
 
 
+    def download(self, path: str) -> bytes | None:
+        """GET base_url + path (or a full https:// URL) and return the raw bytes,
+        or None if there is no such object (404)."""
+        url = path if path.startswith("https://") else self.base_url + path
+        req = urllib.request.Request(url, method="GET")
+        for name, value in self._auth_headers().items():
+            req.add_header(name, value)
+        try:
+            return urllib.request.urlopen(req, timeout=self.timeout).read()
+        except urllib.error.HTTPError as e:
+            if e.code == 404:
+                return None
+            detail = e.read()[:300].decode("utf-8", "replace")
+            raise ToolError(f"{self.service} GET {path.split('?')[0]}: {e.code} {detail}") from None
+
+
 class ApiKeyClient(GoogleApiClient):
     """Client for a Google API that only needs an API key (public data, such as
     PageSpeed Insights). The key goes in a header, never in the URL."""
