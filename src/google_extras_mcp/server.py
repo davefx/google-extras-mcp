@@ -100,12 +100,12 @@ def build_auth() -> OAuthProxy:
 Module = Callable[[FastMCP], "str | None"]
 
 MODULES: dict[str, Module] = {
+    "play": play.setup,
     "keep": keep.setup,
     "contacts": contacts.setup,
     "search-console": search_console.setup,
     "analytics": analytics.setup,
     "pagespeed": pagespeed.setup,
-    "play": play.setup,
 }
 
 
