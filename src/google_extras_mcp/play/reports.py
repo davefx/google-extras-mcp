@@ -132,7 +132,8 @@ def register_reports(mcp: FastMCP, client, bucket: str, run) -> None:
             rows += parse_csv(data)
         if not found:
             raise ToolError(f"No {kind} report for {package} between {start} and {end} in the Play "
-                            "reports bucket (reports appear a few days after an app is published).")
+                            f"reports bucket: Google only writes one for a month with {kind} data, "
+                            "and new apps get them a few days after publishing.")
         return rows
 
     def in_range(rows, key, start, end):
@@ -173,7 +174,9 @@ def register_reports(mcp: FastMCP, client, bucket: str, run) -> None:
         and install events, as the report's columns name them.
 
         Dates are YYYY-MM-DD; by default the last 30 days. The summary adds up the
-        daily figures and keeps the latest totals (total user installs, active devices).
+        daily figures and keeps the latest value of the others: active_device_installs
+        is the current install base (Google no longer fills total_user_installs, so it
+        reads 0).
         dimension: overview (daily rows) or country, app_version, os_version, device,
         language or carrier (one line per value over the period)."""
         return await run(lambda: stats(app, "installs", start_date, end_date, dimension))
