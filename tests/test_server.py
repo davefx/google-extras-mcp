@@ -74,7 +74,7 @@ def disabled_module(mcp):
 
 
 async def test_enabled_modules_add_tools_and_instructions():
-    mcp = build_server(None, [ping_module, disabled_module, hello_module])
+    mcp = build_server(None, {"ping": ping_module, "off": disabled_module, "hello": hello_module})
     async with Client(mcp) as c:
         assert {t.name for t in await c.list_tools()} == {"ping", "hello"}
     assert "Answers pings." in mcp.instructions and "Says hello." in mcp.instructions
@@ -82,14 +82,42 @@ async def test_enabled_modules_add_tools_and_instructions():
 
 def test_no_enabled_module_is_an_error():
     with pytest.raises(SystemExit, match="No module"):
-        build_server(None, [disabled_module])
+        build_server(None, {"off": disabled_module})
 
 
 def test_real_modules_are_disabled_without_credentials(monkeypatch):
     for name in ("GOOGLE_EMAIL", "GOOGLE_MASTER_TOKEN", "GOOGLE_CONTACTS_REFRESH_TOKEN",
-                 "GOOGLE_SEARCH_CONSOLE_REFRESH_TOKEN", "GOOGLE_ANALYTICS_REFRESH_TOKEN"):
+                 "GOOGLE_SEARCH_CONSOLE_REFRESH_TOKEN", "GOOGLE_ANALYTICS_REFRESH_TOKEN",
+                 "GOOGLE_PAGESPEED_API_KEY"):
         monkeypatch.delenv(name, raising=False)
     from google_extras_mcp.server import MODULES
 
     with pytest.raises(SystemExit, match="No module"):
         build_server(None, MODULES)
+
+
+def test_module_names():
+    from google_extras_mcp.server import MODULES
+
+    assert list(MODULES) == ["keep", "contacts", "search-console", "analytics", "pagespeed"]
+
+
+async def test_disabled_modules_are_skipped_even_if_configured(monkeypatch):
+    monkeypatch.setenv("DISABLED_MODULES", "ping, Hello")
+    called = []
+
+    def spy(mcp):
+        called.append(1)
+        return ping_module(mcp)
+
+    mcp = build_server(None, {"ping": spy, "hello": hello_module, "other": lambda m: "Other."})
+    assert called == []
+    async with Client(mcp) as c:
+        assert await c.list_tools() == []
+    assert mcp.instructions == "Other."
+
+
+def test_unknown_disabled_module_is_an_error(monkeypatch):
+    monkeypatch.setenv("DISABLED_MODULES", "analitycs")
+    with pytest.raises(SystemExit, match="analitycs"):
+        build_server(None, {"analytics": hello_module})

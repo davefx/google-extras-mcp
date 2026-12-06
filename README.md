@@ -2,7 +2,7 @@
 
 A remote [MCP](https://modelcontextprotocol.io) server for the parts of your Google account that
 Claude's official connectors don't cover: **Google Keep**, **Google Contacts**, **Google
-Search Console** and **Google Analytics**. You run it on
+Search Console**, **Google Analytics** and **PageSpeed Insights / Chrome UX Report**. You run it on
 your own machine and add it to **Claude.ai** as a custom connector, so it works on the web and in
 the mobile apps, for your account only.
 
@@ -14,7 +14,10 @@ the mobile apps, for your account only.
 
 ## Modules
 
-Each module turns itself on when its credentials are set. Configure any of them.
+Each module turns itself on when its credentials are set. Configure any of them. To switch a
+configured module off without removing its credentials, list it in `DISABLED_MODULES`
+(comma-separated: `keep`, `contacts`, `search-console`, `analytics`, `pagespeed`) and restart.
+Claude.ai can also turn single tools off in the connector's settings.
 
 | Module | Google API | Credentials | Tools |
 |---|---|---|---|
@@ -22,6 +25,7 @@ Each module turns itself on when its credentials are set. Configure any of them.
 | Contacts | Official People API | `GOOGLE_CONTACTS_REFRESH_TOKEN` | `search_contacts`, `list_contacts`, `get_contact`, `create_contact`, `update_contact` |
 | Search Console | Official Search Console API | `GOOGLE_SEARCH_CONSOLE_REFRESH_TOKEN` | `list_sites`, `search_analytics`, `inspect_url`, `list_sitemaps`, `submit_sitemap` |
 | Analytics (GA4) | Official Analytics Admin + Data APIs | `GOOGLE_ANALYTICS_REFRESH_TOKEN` | `list_analytics_properties`, `run_report`, `run_realtime_report`, `get_analytics_fields` |
+| PageSpeed | Official PageSpeed Insights + Chrome UX Report APIs | `GOOGLE_PAGESPEED_API_KEY` | `pagespeed`, `crux_record`, `crux_history` |
 
 ### Keep
 
@@ -73,6 +77,19 @@ Read-only (`analytics.readonly`).
 * `get_analytics_fields`: the dimensions and metrics a property offers, including custom ones.
 
 Tools take a property's numeric id or (part of) its name.
+
+### PageSpeed
+
+Public data only, for any URL, with an API key (no OAuth).
+
+* `pagespeed`: a Lighthouse run (mobile or desktop): scores, lab metrics, the failing audits with
+  the biggest savings first, and Chrome's field data for the page and its origin.
+* `crux_record`: real Chrome users' Core Web Vitals over the last 28 days (75th percentile and
+  good / needs improvement / poor shares), for a page or a whole origin.
+* `crux_history`: their weekly trend over about six months.
+
+A bare host (`example.com`) means the whole origin; a page with too little traffic falls back
+to its origin.
 
 ## Security model
 
@@ -223,7 +240,7 @@ new conversation to see them.
 To let another person in, add their Google account to `ALLOWED_EMAILS` and restart the
 service. Note that they'll be using **your** Keep, Contacts, Search Console and Analytics.
 
-## 6. Contacts, Search Console and Analytics (optional)
+## 6. Contacts, Search Console, Analytics and PageSpeed (optional)
 
 These modules use Google's **official APIs**, not the master token (a master-token flow is
 rejected for them: Google bills it to its own project, which you can't configure). Each needs a
@@ -251,6 +268,10 @@ normal OAuth2 refresh token for your account, from the same OAuth client that lo
    ```
 
    Then remove that temporary redirect URI again.
+
+**PageSpeed** only needs an API key: enable the **PageSpeed Insights API** and the **Chrome UX
+Report API** in the project, create a key (APIs & Services → Credentials → Create credentials →
+API key), restrict it to those two APIs, and set it as `GOOGLE_PAGESPEED_API_KEY`.
 
 ## Revoking access
 
