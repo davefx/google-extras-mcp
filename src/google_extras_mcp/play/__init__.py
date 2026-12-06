@@ -306,7 +306,11 @@ def register_play(mcp: FastMCP, client: PlayClient) -> None:
                 return out
 
             data: dict[str, Any] = {"app": package, "kind": kind, "start": start.isoformat(),
-                                    "end": end.isoformat(), "summary": summarise(rows)}
+                                    "end": end.isoformat(), "summary": summarise(rows) if rows else None}
+            if not rows:
+                data["note"] = ("Google Play shows no vitals for this period: the app has too few "
+                                "users (or none) for Android vitals to report them. This is not a 0% rate.")
+                return data
             if dimension:
                 groups: dict[str, list[dict]] = {}
                 for r in rows:
