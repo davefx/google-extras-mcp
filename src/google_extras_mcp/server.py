@@ -8,7 +8,7 @@ Designed to be reached by Claude.ai (web and mobile) as a custom connector.
 Every MCP request is re-validated against Google and the caller's verified
 email must be in ALLOWED_EMAILS, otherwise the request is rejected.
 
-Each module (Keep, Contacts, Search Console, Analytics, PageSpeed) turns itself on when its
+Each module (Keep, Contacts, Search Console, Analytics, PageSpeed, Play) turns itself on when its
 credentials are set, unless DISABLED_MODULES names it.
 """
 
@@ -23,7 +23,7 @@ from fastmcp.server.auth.auth import AccessToken
 from fastmcp.server.auth.oauth_proxy import OAuthProxy
 from fastmcp.server.auth.providers.google import GoogleTokenVerifier
 
-from . import analytics, contacts, keep, pagespeed, search_console
+from . import analytics, contacts, keep, pagespeed, play, search_console
 from .config import env, env_list
 
 log = logging.getLogger("google_extras_mcp")
@@ -105,6 +105,7 @@ MODULES: dict[str, Module] = {
     "search-console": search_console.setup,
     "analytics": analytics.setup,
     "pagespeed": pagespeed.setup,
+    "play": play.setup,
 }
 
 
@@ -129,7 +130,8 @@ def build_server(auth: OAuthProxy | None, modules: dict[str, Module]) -> FastMCP
             "and/or GOOGLE_CONTACTS_REFRESH_TOKEN (Contacts) "
             "and/or GOOGLE_SEARCH_CONSOLE_REFRESH_TOKEN (Search Console) "
             "and/or GOOGLE_ANALYTICS_REFRESH_TOKEN (Analytics) "
-            "and/or GOOGLE_PAGESPEED_API_KEY (PageSpeed), and check DISABLED_MODULES"
+            "and/or GOOGLE_PAGESPEED_API_KEY (PageSpeed) "
+            "and/or GOOGLE_PLAY_REFRESH_TOKEN (Google Play), and check DISABLED_MODULES"
         )
     mcp.instructions = " ".join(parts)
     return mcp

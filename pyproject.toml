@@ -1,7 +1,7 @@
 [project]
 name = "google-extras-mcp"
 version = "0.1.0"
-description = "Remote MCP server for Google Keep, Contacts, Search Console, Analytics and PageSpeed, for Claude.ai, protected by Google OAuth and an email allowlist"
+description = "Remote MCP server for Google Keep, Contacts, Search Console, Analytics, PageSpeed and Google Play, for Claude.ai, protected by Google OAuth and an email allowlist"
 requires-python = ">=3.11"
 license = "AGPL-3.0-or-later"
 license-files = ["LICENSE"]
