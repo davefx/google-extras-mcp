@@ -3,7 +3,7 @@
 
 """Obtain (or renew) the refresh token of a module that uses an official Google API.
 
-Keep is reached with a gpsoauth master token, but Contacts, Search Console, Analytics and Play use
+Keep is reached with a gpsoauth master token, but Contacts, Search Console, Analytics, Play, AdSense and AdMob use
 official OAuth2: each needs a refresh token for the owner's account. This helper
 runs the one-time code flow with the same OAuth client as the login proxy, and
 stores the token in the env file (it is never printed).
@@ -18,7 +18,7 @@ Usage (run on the server, as root, so it can read/write the env file):
        Exchanges the code and stores the module's refresh token in the env file.
        Restart the service afterwards.
 
-Modules: contacts, search-console, analytics, play.
+Modules: contacts, search-console, analytics, play, adsense, admob.
 
 The redirect URI (--redirect, or OAUTH_REDIRECT_URI) must be a page that keeps
 the ?code=... query visible, registered as an authorized redirect URI on the
@@ -51,6 +51,8 @@ MODULES = {
              "https://www.googleapis.com/auth/playdeveloperreporting "
              "https://www.googleapis.com/auth/devstorage.read_only",
              "GOOGLE_PLAY_REFRESH_TOKEN"),
+    "adsense": ("https://www.googleapis.com/auth/adsense.readonly", "GOOGLE_ADSENSE_REFRESH_TOKEN"),
+    "admob": ("https://www.googleapis.com/auth/admob.readonly", "GOOGLE_ADMOB_REFRESH_TOKEN"),
 }
 
 

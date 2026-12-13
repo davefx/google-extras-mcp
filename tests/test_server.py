@@ -88,7 +88,8 @@ def test_no_enabled_module_is_an_error():
 def test_real_modules_are_disabled_without_credentials(monkeypatch):
     for name in ("GOOGLE_EMAIL", "GOOGLE_MASTER_TOKEN", "GOOGLE_CONTACTS_REFRESH_TOKEN",
                  "GOOGLE_SEARCH_CONSOLE_REFRESH_TOKEN", "GOOGLE_ANALYTICS_REFRESH_TOKEN",
-                 "GOOGLE_PAGESPEED_API_KEY", "GOOGLE_PLAY_REFRESH_TOKEN"):
+                 "GOOGLE_PAGESPEED_API_KEY", "GOOGLE_PLAY_REFRESH_TOKEN",
+                 "GOOGLE_ADSENSE_REFRESH_TOKEN", "GOOGLE_ADMOB_REFRESH_TOKEN"):
         monkeypatch.delenv(name, raising=False)
     from google_extras_mcp.server import MODULES
 
@@ -99,7 +100,8 @@ def test_real_modules_are_disabled_without_credentials(monkeypatch):
 def test_module_names():
     from google_extras_mcp.server import MODULES
 
-    assert list(MODULES) == ["play", "keep", "contacts", "search-console", "analytics", "pagespeed"]
+    assert list(MODULES) == ["play", "keep", "contacts", "search-console", "analytics", "pagespeed",
+                            "adsense", "admob"]
 
 
 async def test_disabled_modules_are_skipped_even_if_configured(monkeypatch):
