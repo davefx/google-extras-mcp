@@ -157,7 +157,7 @@ def totals_of(rows: list[dict], metrics: list[str]) -> dict[str, float | int | N
         return round(a / b * scale, 4) if b else None
 
     derived = {
-        "ESTIMATED_EARNINGS": round(s["ESTIMATED_EARNINGS"], 4),
+        "ESTIMATED_EARNINGS": round(s["ESTIMATED_EARNINGS"], 6),
         "IMPRESSION_RPM": ratio(s["ESTIMATED_EARNINGS"], s["IMPRESSIONS"], 1000),
         "IMPRESSION_CTR": ratio(s["CLICKS"], s["IMPRESSIONS"]),
         "MATCH_RATE": ratio(s["MATCHED_REQUESTS"], s["AD_REQUESTS"]),

@@ -138,9 +138,9 @@ Read-only (`adsense.readonly`, `admob.readonly`): the modules never change an ad
 
 Both reports take dates as `YYYY-MM-DD`, `today`, `yesterday` or `NdaysAgo` in the account's time
 zone, give money in the account's currency (with its code), and can compare with the period of
-the same length just before (`compare_previous`). Figures arrive about a day late: each report
-says the last day with data, and when a period has none it says so (`has_data: false`) instead
-of reporting zeros.
+the same length just before (`compare_previous`). Figures arrive about a day late, and a
+day without ad traffic has none either: each report says the last day with figures, and when a
+period has none it says so (`has_data: false`) instead of reporting zeros.
 
 ## Security model
 

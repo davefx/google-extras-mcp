@@ -15,10 +15,12 @@ from fastmcp.exceptions import ToolError
 
 DAYS_AGO_RE = re.compile(r"(\d+)daysAgo")
 DATE_HELP = "YYYY-MM-DD, 'today', 'yesterday' or 'NdaysAgo'"
-LAG_NOTE = ("The last day with data is {last}; {missing} has no figures yet. They arrive "
-            "about a day late, so those days are missing, not zero.")
-NO_DATA_NOTE = ("No data for this period: {service} reports nothing for it. That is not a "
-                "measured zero; the figures may not have arrived yet.")
+LAG_NOTE = ("The last day with {service} figures is {last}; {missing}: none. Either they are "
+            "not processed yet (they usually arrive about a day late) or there was no ad "
+            "traffic. Those days are not counted as a measured zero.")
+NO_DATA_NOTE = ("No data for this period: {service} has no figures for it. Either they are "
+                "not processed yet (they usually arrive about a day late) or there was no ad "
+                "traffic. Do not read this as a measured zero.")
 
 
 def today_in(time_zone: str | None) -> dt.date:
@@ -101,4 +103,4 @@ def describe(result: dict, service: str) -> None:
         first_missing = (dt.date.fromisoformat(last) + dt.timedelta(days=1)).isoformat()
         missing = first_missing if first_missing == result["end_date"] \
             else f"{first_missing} to {result['end_date']}"
-        result["note"] = LAG_NOTE.format(last=last, missing=missing)
+        result["note"] = LAG_NOTE.format(last=last, missing=missing, service=service)
