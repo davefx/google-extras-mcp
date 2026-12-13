@@ -2,7 +2,7 @@
 
 A remote [MCP](https://modelcontextprotocol.io) server for the parts of your Google account that
 Claude's official connectors don't cover: **Google Keep**, **Google Contacts**, **Google
-Search Console**, **Google Analytics**, **PageSpeed Insights / Chrome UX Report** and **Google Play**. You run it on
+Search Console**, **Google Analytics**, **PageSpeed Insights / Chrome UX Report**, **Google Play**, **AdSense** and **AdMob**. You run it on
 your own machine and add it to **Claude.ai** as a custom connector, so it works on the web and in
 the mobile apps, for your account only.
 
@@ -16,7 +16,8 @@ the mobile apps, for your account only.
 
 Each module turns itself on when its credentials are set. Configure any of them. To switch a
 configured module off without removing its credentials, list it in `DISABLED_MODULES`
-(comma-separated: `keep`, `contacts`, `search-console`, `analytics`, `pagespeed`, `play`) and restart.
+(comma-separated: `keep`, `contacts`, `search-console`, `analytics`, `pagespeed`, `play`, `adsense`,
+`admob`) and restart.
 Claude.ai can also turn single tools off in the connector's settings.
 
 | Module | Google API | Credentials | Tools |
@@ -27,6 +28,8 @@ Claude.ai can also turn single tools off in the connector's settings.
 | Analytics (GA4) | Official Analytics Admin + Data APIs | `GOOGLE_ANALYTICS_REFRESH_TOKEN` | `list_analytics_properties`, `run_report`, `run_realtime_report`, `get_analytics_fields` |
 | PageSpeed | Official PageSpeed Insights + Chrome UX Report APIs | `GOOGLE_PAGESPEED_API_KEY` | `pagespeed`, `crux_record`, `crux_history` |
 | Google Play | Official Play Android Developer + Play Developer Reporting APIs | `GOOGLE_PLAY_REFRESH_TOKEN` (+ `GOOGLE_PLAY_REPORTS_BUCKET`) | `list_play_apps`, `list_reviews`, `reply_to_review`, `get_vitals`, `list_error_issues`, `list_releases` (+ `get_installs`, `get_ratings`, `get_review_history`) |
+| AdSense | Official AdSense Management API v2 | `GOOGLE_ADSENSE_REFRESH_TOKEN` | `list_adsense_accounts`, `adsense_report`, `adsense_payments`, `adsense_alerts` |
+| AdMob | Official AdMob API v1 | `GOOGLE_ADMOB_REFRESH_TOKEN` | `list_admob_accounts`, `admob_network_report` |
 
 ### Keep
 
@@ -118,6 +121,26 @@ Copy Cloud Storage URI; `gs://pubsite_prod_...` as copied is fine) to add:
 * `get_review_history`: every review in a date range, filterable by stars or unanswered.
 
 Columns come from each report's header, so they follow whatever Google exports.
+
+### AdSense and AdMob
+
+Read-only (`adsense.readonly`, `admob.readonly`): the modules never change an ad setting.
+
+* `list_adsense_accounts`: your AdSense accounts, their time zone and their sites.
+* `adsense_report`: earnings, page views, page RPM, impressions, clicks and CTR (or any other
+  AdSense metric), by date, site, ad unit, country... with totals. `domain` keeps one site.
+* `adsense_payments`: the unpaid balance and past payments.
+* `adsense_alerts`: account alerts and policy issues (pages with restricted ad serving).
+* `list_admob_accounts`: your AdMob accounts and their apps, with the store package name.
+* `admob_network_report`: earnings, impressions, clicks, eCPM, ad requests, match rate and show
+  rate, by date, app, ad unit, country, format... with totals. `app` takes a package name
+  (`com.example.app`), an AdMob app id or the app's name.
+
+Both reports take dates as `YYYY-MM-DD`, `today`, `yesterday` or `NdaysAgo` in the account's time
+zone, give money in the account's currency (with its code), and can compare with the period of
+the same length just before (`compare_previous`). Figures arrive about a day late: each report
+says the last day with data, and when a period has none it says so (`has_data: false`) instead
+of reporting zeros.
 
 ## Security model
 
@@ -266,9 +289,10 @@ Claude reads the tool list when a conversation starts: after an update that adds
 new conversation to see them.
 
 To let another person in, add their Google account to `ALLOWED_EMAILS` and restart the
-service. Note that they'll be using **your** Keep, Contacts, Search Console, Analytics and Play.
+service. Note that they'll be using **your** Keep, Contacts, Search Console, Analytics, Play,
+AdSense and AdMob.
 
-## 6. Contacts, Search Console, Analytics, Play and PageSpeed (optional)
+## 6. Contacts, Search Console, Analytics, Play, AdSense, AdMob and PageSpeed (optional)
 
 These modules use Google's **official APIs**, not the master token (a master-token flow is
 rejected for them: Google bills it to its own project, which you can't configure). Each needs a
@@ -277,17 +301,19 @@ normal OAuth2 refresh token for your account, from the same OAuth client that lo
 1. **Enable the APIs** you want in the project (APIs & Services → Library): **People API** for
    Contacts, **Google Search Console API** for Search Console, **Google Analytics Admin API** and
    **Google Analytics Data API** for Analytics, **Google Play Android Developer API** and **Google
-   Play Developer Reporting API** for Play.
+   Play Developer Reporting API** for Play, **AdSense Management API** for AdSense, **AdMob API**
+   for AdMob.
 2. **Google Auth Platform → Data access**: add the scopes you need: `.../auth/contacts`,
    `.../auth/webmasters`, `.../auth/analytics.readonly`, `.../auth/androidpublisher`,
-   `.../auth/playdeveloperreporting` and `.../auth/devstorage.read_only` (for Play's reports). They are *sensitive* scopes.
+   `.../auth/playdeveloperreporting`, `.../auth/devstorage.read_only` (for Play's reports),
+   `.../auth/adsense.readonly` and `.../auth/admob.readonly`. They are *sensitive* scopes.
 3. **Branding**: fill in the app home page and a privacy policy URL (required before you can
    publish). Then **Audience → Publishing status → Publish app** (*In production*). This
    matters: in *Testing*, refresh tokens for sensitive scopes expire after 7 days. Unverified is
    fine for a single owner; you click past a one-time "unverified app" warning.
 4. Temporarily add a redirect URI you can read the code back from (a page of your own that keeps
    the `?code=...` query visible) to the OAuth client, then run on the server as root, once per
-   module (`contacts`, `search-console`, `analytics` or `play`):
+   module (`contacts`, `search-console`, `analytics`, `play`, `adsense` or `admob`):
 
    ```bash
    T=/opt/google-extras-mcp/venv/bin/google-extras-oauth-token
@@ -310,7 +336,7 @@ API key), restrict it to those two APIs, and set it as `GOOGLE_PAGESPEED_API_KEY
 * Log out every client: change `JWT_SIGNING_KEY` and restart.
 * Leaked master token: change your Google password, which revokes master tokens, or remove the
   device in <https://myaccount.google.com/device-activity>. Then generate a new token.
-* Revoke Contacts, Search Console, Analytics or Play: remove the app at
+* Revoke Contacts, Search Console, Analytics, Play, AdSense or AdMob: remove the app at
   <https://myaccount.google.com/permissions>, then clear the module's `GOOGLE_*_REFRESH_TOKEN`
   and restart.
 
