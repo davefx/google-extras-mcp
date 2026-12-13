@@ -52,3 +52,22 @@ def test_today_in_an_unknown_time_zone_falls_back_to_utc():
 
 def test_today_in_a_time_zone():
     assert isinstance(ads.today_in("Europe/Madrid"), dt.date)
+
+
+def test_note_for_days_without_figures_gives_both_possible_causes():
+    result = {"end_date": "2026-12-12", "rows": [{"x": 1}], "totals": {"x": 1},
+              "last_date_with_data": "2026-12-06"}
+    ads.describe(result, "AdMob")
+    assert result["has_data"] is True
+    note = result["note"]
+    assert "2026-12-06" in note and "2026-12-07 to 2026-12-12" in note
+    assert "not processed yet" in note and "no ad traffic" in note
+
+
+def test_note_without_any_figures():
+    result = {"end_date": "2026-12-12", "rows": [], "totals": {"x": 0}, "last_date_with_data": None}
+    ads.describe(result, "AdSense")
+    assert result["has_data"] is False and result["totals"] is None
+    assert result["note"].startswith("No data for this period")
+    assert "not processed yet" in result["note"] and "no ad traffic" in result["note"]
+    assert "zero" in result["note"]
