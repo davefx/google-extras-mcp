@@ -329,6 +329,20 @@ normal OAuth2 refresh token for your account, from the same OAuth client that lo
 Report API** in the project, create a key (APIs & Services → Credentials → Create credentials →
 API key), restrict it to those two APIs, and set it as `GOOGLE_PAGESPEED_API_KEY`.
 
+## Monitoring (optional)
+
+- **Is the server up?** Watch `https://mcp.example.com/.well-known/oauth-authorization-server`:
+  it answers 200 without logging in. `/mcp` needs a login, and the WAF rule blocks it.
+- **Do the Google credentials still work?** The server stays up when a token is
+  revoked, so `google-extras-check` makes one light, read-only call per configured
+  module and exits with 1 if any fails (after 3 attempts). To run it daily:
+  `systemctl enable --now google-extras-check.timer`.
+  Set `HEALTH_PUSH_URL` to the URL of an [Uptime Kuma](https://github.com/louislam/uptime-kuma)
+  *push* monitor to be told; give the monitor a heartbeat interval a bit over a day (e.g. 90000 s),
+  so that it also warns when the check itself stops running. The report is
+  sent with POST, so that no cache answers for the monitor. Only module names are
+  sent; the errors are in `journalctl -u google-extras-check`.
+
 ## Revoking access
 
 * Remove someone: take them out of `ALLOWED_EMAILS` and restart. They're cut off within

@@ -22,4 +22,5 @@ if [[ ! -f /etc/google-extras-mcp/google-extras-mcp.env ]]; then
 fi
 
 install -m 0644 "$SRC/deploy/google-extras-mcp.service" /etc/systemd/system/google-extras-mcp.service
+install -m 0644 "$SRC/deploy/google-extras-check.service" "$SRC/deploy/google-extras-check.timer" /etc/systemd/system/
 systemctl daemon-reload

@@ -1,0 +1,10 @@
+[Unit]
+Description=google-extras-mcp: daily check of the Google credentials
+
+[Timer]
+OnCalendar=*-*-* 06:00:00
+RandomizedDelaySec=10min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

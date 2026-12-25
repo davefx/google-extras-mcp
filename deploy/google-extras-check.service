@@ -1,0 +1,33 @@
+[Unit]
+Description=google-extras-mcp: check that every module can still read from Google
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=google-extras-mcp
+Group=google-extras-mcp
+EnvironmentFile=/etc/google-extras-mcp/google-extras-mcp.env
+Environment=DATA_DIR=/var/lib/google-extras-mcp
+Environment=FASTMCP_HOME=/var/lib/google-extras-mcp/fastmcp
+ExecStart=/opt/google-extras-mcp/venv/bin/google-extras-check
+TimeoutStartSec=20min
+
+# Hardening
+StateDirectory=google-extras-mcp
+StateDirectoryMode=0700
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+RestrictNamespaces=yes
+LockPersonality=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+CapabilityBoundingSet=
+SystemCallArchitectures=native

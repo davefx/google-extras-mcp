@@ -13,6 +13,7 @@ dependencies = [
 
 [project.scripts]
 google-extras-mcp = "google_extras_mcp.server:main"
+google-extras-check = "google_extras_mcp.check:main"
 google-extras-keep-token = "google_extras_mcp.keep.get_token:main"
 google-extras-oauth-token = "google_extras_mcp.oauth_token:main"
 google-extras-contacts-token = "google_extras_mcp.contacts.get_token:main"
